@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nimbus Storage - Cloud File Management System</title>
+    <meta name="description" content="Secure cloud file storage application supporting S3 upload, shareable links, file previewing, and permission controls.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- QRCode JS Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <!-- Ambient Background Lighting -->
+    <div class="ambient-light ambient-1"></div>
+    <div class="ambient-light ambient-2"></div>
+    <div class="ambient-light ambient-3"></div>
+
+    <!-- App Container -->
+    <div id="app" class="app-wrapper">
+
+        <!-- AUTH SCREEN (LOGIN / REGISTER) -->
+        <div id="authScreen" class="auth-screen">
+            <div class="auth-card glass-panel">
+                <div class="auth-header">
+                    <div class="app-logo">
+                        <i class="fa-solid fa-cloud-bolt"></i>
+                        <span>Nimbus Storage</span>
+                    </div>
+                    <p class="auth-subtitle" id="authSubtitle">Securely store, manage, and share your cloud files</p>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" class="auth-form active">
+                    <div class="form-group">
+                        <label for="loginUsername"><i class="fa-solid fa-user"></i> Username</label>
+                        <input type="text" id="loginUsername" placeholder="Enter your username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword"><i class="fa-solid fa-lock"></i> Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span>Sign In</span> <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <p class="auth-switch">
+                        Don't have an account? <a href="#" id="switchToRegister">Register Now</a>
+                    </p>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="regUsername"><i class="fa-solid fa-user"></i> Username</label>
+                        <input type="text" id="regUsername" placeholder="Choose a username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                        <input type="email" id="regEmail" placeholder="name@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword"><i class="fa-solid fa-lock"></i> Password</label>
+                        <input type="password" id="regPassword" placeholder="Create password (min 6 chars)" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span>Create Account</span> <i class="fa-solid fa-user-plus"></i>
+                    </button>
+                    <p class="auth-switch">
+                        Already registered? <a href="#" id="switchToLogin">Sign In</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD -->
+        <div id="dashboardScreen" class="dashboard-screen hidden">
+            <!-- Sidebar -->
+            <aside class="sidebar glass-panel">
+                <div class="sidebar-brand">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                    <span>Nimbus</span>
+                </div>
+
+                <button class="btn btn-primary btn-upload-cta" id="btnUploadModal">
+                    <i class="fa-solid fa-plus"></i> <span>Upload Files</span>
+                </button>
+
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active" data-view="all">
+                        <i class="fa-solid fa-hard-drive"></i> <span>All Files</span>
+                    </a>
+                    <a href="#" class="nav-item" data-view="starred">
+                        <i class="fa-solid fa-star"></i> <span>Starred</span>
+                    </a>
+                    <a href="#" class="nav-item" data-view="shares">
+                        <i class="fa-solid fa-share-nodes"></i> <span>Shared Links</span>
+                    </a>
+                    <a href="#" class="nav-item" data-view="trash">
+                        <i class="fa-solid fa-trash-can"></i> <span>Recycle Bin</span>
+                    </a>
+                </nav>
+
+                <!-- Storage Gauge -->
+                <div class="storage-widget glass-card">
+                    <div class="storage-widget-header">
+                        <span>Storage Quota</span>
+                        <span id="storagePercentText">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="storageProgressBar" style="width: 0%;"></div>
+                    </div>
+                    <div class="storage-usage-detail">
+                        <span id="storageUsedText">0 MB</span> of <span id="storageTotalText">1 GB</span>
+                    </div>
+                </div>
+
+                <!-- User Info Profile Bar -->
+                <div class="user-profile-bar glass-card">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">User</div>
+                        <div class="user-role" id="userRole">Free Account</div>
+                    </div>
+                    <button class="btn-icon" id="btnLogout" title="Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="main-content">
+                <!-- Top Header -->
+                <header class="top-header glass-panel">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchInput" placeholder="Search files by name or extension...">
+                    </div>
+                    <div class="header-actions">
+                        <div class="view-toggle">
+                            <button class="btn-icon active" id="viewGridBtn" title="Grid View">
+                                <i class="fa-solid fa-grip"></i>
+                            </button>
+                            <button class="btn-icon" id="viewListBtn" title="List View">
+                                <i class="fa-solid fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Category Filters & Quick Stats -->
+                <section class="filter-section">
+                    <div class="category-pills">
+                        <button class="pill active" data-category="all">
+                            <i class="fa-solid fa-cubes"></i> All Files
+                        </button>
+                        <button class="pill" data-category="image">
+                            <i class="fa-solid fa-image"></i> Images
+                        </button>
+                        <button class="pill" data-category="document">
+                            <i class="fa-solid fa-file-lines"></i> Documents
+                        </button>
+                        <button class="pill" data-category="video">
+                            <i class="fa-solid fa-video"></i> Videos
+                        </button>
+                        <button class="pill" data-category="audio">
+                            <i class="fa-solid fa-music"></i> Audio
+                        </button>
+                        <button class="pill" data-category="code">
+                            <i class="fa-solid fa-code"></i> Code
+                        </button>
+                        <button class="pill" data-category="archive">
+                            <i class="fa-solid fa-file-zipper"></i> Archives
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Content Area Header -->
+                <div class="content-header">
+                    <h2 id="currentViewTitle">All Files</h2>
+                    <span class="file-count-badge" id="fileCountBadge">0 files</span>
+                </div>
+
+                <!-- Dropzone Zone Area for Drag & Drop -->
+                <div class="drag-drop-overlay" id="dragDropOverlay">
+                    <div class="drag-drop-content">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <h3>Drop your files here to upload</h3>
+                        <p>Instant cloud processing & S3 sync</p>
+                    </div>
+                </div>
+
+                <!-- Files Display Container (Grid / List) -->
+                <div id="filesContainer" class="files-container grid-view">
+                    <!-- Files injected dynamically by JavaScript -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="empty-state hidden">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <h3>No files found</h3>
+                    <p id="emptyStateText">Upload files or adjust your search filters.</p>
+                </div>
+            </main>
+        </div>
+
+        <!-- PUBLIC SHARE LINK LANDING PAGE -->
+        <div id="publicShareScreen" class="public-share-screen hidden">
+            <div class="public-share-card glass-panel">
+                <div class="app-logo">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                    <span>Nimbus Share</span>
+                </div>
+                <div class="share-file-icon" id="shareFileIcon">
+                    <i class="fa-solid fa-file"></i>
+                </div>
+                <h2 id="shareFileName">Shared File</h2>
+                <div class="share-file-meta" id="shareFileMeta">1.2 MB • Image</div>
+
+                <div id="sharePasswordArea" class="share-password-area hidden">
+                    <div class="form-group">
+                        <label for="sharePasswordInput"><i class="fa-solid fa-key"></i> Password Required</label>
+                        <input type="password" id="sharePasswordInput" placeholder="Enter share password">
+                    </div>
+                </div>
+
+                <button id="btnPublicDownload" class="btn btn-primary btn-block btn-lg">
+                    <i class="fa-solid fa-download"></i> <span>Download File</span>
+                </button>
+                <div id="shareErrorMsg" class="share-error hidden"></div>
+            </div>
+        </div>
+
+        <!-- UPLOAD MODAL -->
+        <div id="uploadModal" class="modal-overlay hidden">
+            <div class="modal-card glass-panel">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload Files</h3>
+                    <button class="btn-icon closeModal"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="upload-dropzone" id="modalDropzone">
+                        <i class="fa-solid fa-cloud-up"></i>
+                        <p>Drag & drop files here, or <span>browse files</span></p>
+                        <small>Max file size: 100 MB. Executables forbidden.</small>
+                        <input type="file" id="fileInputSelect" multiple class="hidden">
+                    </div>
+
+                    <div id="selectedFilesList" class="selected-files-list"></div>
+
+                    <div id="uploadProgressBox" class="upload-progress-box hidden">
+                        <div class="upload-progress-info">
+                            <span id="uploadStatusText">Uploading...</span>
+                            <span id="uploadPercentText">0%</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="uploadProgressBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary closeModal">Cancel</button>
+                    <button class="btn btn-primary" id="btnSubmitUpload"><i class="fa-solid fa-upload"></i> Start Upload</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILE PREVIEW MODAL -->
+        <div id="previewModal" class="modal-overlay hidden">
+            <div class="modal-card glass-panel modal-lg">
+                <div class="modal-header">
+                    <h3 id="previewTitle"><i class="fa-solid fa-eye"></i> File Preview</h3>
+                    <button class="btn-icon closeModal"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body preview-body" id="previewContainer">
+                    <!-- Dynamic Preview (Img / PDF / Text / Media) -->
+                </div>
+                <div class="modal-footer">
+                    <span id="previewMeta" class="preview-meta-info"></span>
+                    <button class="btn btn-primary" id="btnPreviewDownload"><i class="fa-solid fa-download"></i> Download</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHARE LINK GENERATOR MODAL -->
+        <div id="shareModal" class="modal-overlay hidden">
+            <div class="modal-card glass-panel">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-share-nodes"></i> Create Shareable Link</h3>
+                    <button class="btn-icon closeModal"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="share-modal-file" id="shareModalFileName"></p>
+
+                    <div class="form-group">
+                        <label for="shareExpiresSelect"><i class="fa-solid fa-clock"></i> Link Expiration</label>
+                        <select id="shareExpiresSelect">
+                            <option value="">Never Expires</option>
+                            <option value="1">1 Hour</option>
+                            <option value="24" selected>24 Hours (1 Day)</option>
+                            <option value="168">7 Days</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="shareMaxDownloads"><i class="fa-solid fa-download"></i> Max Download Limit</label>
+                        <input type="number" id="shareMaxDownloads" placeholder="-1 for unlimited" value="-1">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sharePasswordOpt"><i class="fa-solid fa-lock"></i> Password Protection (Optional)</label>
+                        <input type="password" id="sharePasswordOpt" placeholder="Set access password">
+                    </div>
+
+                    <div id="generatedShareResult" class="generated-share-result hidden">
+                        <label>Shareable Download Link</label>
+                        <div class="copy-link-box">
+                            <input type="text" id="shareLinkInput" readonly>
+                            <button class="btn btn-primary" id="btnCopyShareLink"><i class="fa-solid fa-copy"></i> Copy</button>
+                        </div>
+                        <div class="qr-container">
+                            <div id="qrcode"></div>
+                            <small>Scan QR code on mobile device to download</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary closeModal">Close</button>
+                    <button class="btn btn-primary" id="btnGenerateShare"><i class="fa-solid fa-link"></i> Generate Link</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICATIONS CONTAINER -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <!-- Main JS Application Logic -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
